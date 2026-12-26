@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOME MADE BROWNIE &amp; B'DAY SLAB — Real-Time 3D Artisan Bakery</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/favicon.png" />
+  <meta
+    name="description"
+    content="Freshly baked small-batch homemade brownies and custom birthday slabs made to order. Explore in real-time 3D and call or WhatsApp 8838327719 for box sizes and availability."
+  />
+
+  <!-- Warm Artisan Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#menu">Skip to brownie menu</a>
+
+  <!-- Full-Viewport Real-Time 3D WebGL Canvas (Three.js) -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle top scroll hairline -->
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress__bar" data-progress-bar></div>
+  </div>
+
+  <!-- Glassmorphic Sticky Navbar -->
+  <header class="site-header" data-header>
+    <div class="container header__inner">
+      <a class="brand-pill" href="#story-top" aria-label="Home Made Brownie &amp; B'Day Slab home">
+        <img
+          class="brand-pill__img"
+          src="./assets/logo-clean.png"
+          alt="Home Made Brownie — Sweet Bytes logo"
+          width="960"
+          height="290"
+        />
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="nav__link" href="#stage-gather">Gather</a>
+        <a class="nav__link" href="#stage-swirl">Swirl</a>
+        <a class="nav__link" href="#stage-reveal">Reveal</a>
+        <a class="nav__link" href="#stage-pack">3D Box</a>
+        <a class="nav__link" href="#menu">Varieties</a>
+        <a class="nav__link" href="#contact">Order</a>
+      </nav>
+
+      <div class="header__actions">
+        <a class="btn btn--gold btn--sm" href="tel:+918838327719">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.66 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.23a2 2 0 0 1 2.11-.45c.84.32 1.72.54 2.62.66A2 2 0 0 1 22 16.92Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Call to Order</span>
+        </a>
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+          aria-label="Toggle navigation menu"
+          data-menu-toggle
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden data-mobile-drawer>
+      <div class="container mobile-drawer__inner">
+        <a class="mobile-drawer__link" href="#stage-gather">01 · Gather &amp; Drop</a>
+        <a class="mobile-drawer__link" href="#stage-swirl">02 · 3D Swirl &amp; Mix</a>
+        <a class="mobile-drawer__link" href="#stage-reveal">03 · 3D Brownie Reveal</a>
+        <a class="mobile-drawer__link" href="#stage-pack">04 · Packed Fresh Gift Box</a>
+        <a class="mobile-drawer__link" href="#menu">Brownie Varieties</a>
+        <a class="mobile-drawer__link" href="#contact">Direct Call &amp; WhatsApp</a>
+        <div class="mobile-drawer__ctas">
+          <a class="btn btn--gold" href="tel:+918838327719">Call 8838327719</a>
+          <a
+            class="btn btn--whatsapp"
+            href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20ask%20about%20box%20sizes%20and%20pricing."
+            target="_blank"
+            rel="noopener noreferrer"
+          >WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ===================================================================
+         SCROLL-DRIVEN 3D STORY TRACK (0% -> 100%)
+         Four narrative viewport bands floating over the live WebGL canvas
+         =================================================================== -->
+    <div class="story-track" id="story-track">
+      <!-- Compact floating 3D stage HUD (phase indicator + auto-play button) -->
+      <aside class="story-hud" data-story-hud aria-label="3D baking story controls">
+        <div class="hud-pills">
+          <span class="hud-pill is-active" data-phase="0">Hero</span>
+          <span class="hud-pill" data-phase="1">Gather</span>
+          <span class="hud-pill" data-phase="2">Swirl</span>
+          <span class="hud-pill" data-phase="3">Reveal</span>
+          <span class="hud-pill" data-phase="4">Pack</span>
+        </div>
+        <span class="hud-pct" data-hud-pct>0%</span>
+        <button class="hud-play" type="button" data-autoplay-btn>
+          <span class="hud-play__icon" aria-hidden="true">▶</span>
+          <span data-autoplay-label>Auto-Play 3D</span>
+        </button>
+      </aside>
+
+      <!-- 0% - 10% : HERO -->
+      <section class="story-band hero-band" id="story-top">
+        <div class="container hero-band__inner">
+          <p class="eyebrow">
+            <span class="dot-gold" aria-hidden="true"></span>
+            REAL-TIME 3D · SMALL-BATCH ARTISAN BAKERY
+          </p>
+
+          <h1 class="hero-title">
+            HOME MADE<br />
+            BROWNIE <em class="hero-amp">&amp;</em><br />
+            <span class="hero-gold">B'DAY SLAB</span>
+          </h1>
+
+          <p class="hero-lead">
+            Baked fresh to order with glossy dark chocolate, golden butter, farm eggs,
+            and custom birthday messages — crafted by hand for every celebration.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn--gold btn--lg" href="#menu">Explore Varieties</a>
+            <a
+              class="btn btn--whatsapp btn--lg"
+              href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20ask%20about%20box%20sizes%20and%20pricing%20for%20Homemade%20Brownies%20%26%20B%27Day%20Slabs."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp Enquiry
+            </a>
+          </div>
+
+          <a class="scroll-cue" href="#stage-gather">
+            <span>Scroll to mix &amp; bake</span>
+            <span class="scroll-cue__pill" aria-hidden="true"><span class="scroll-cue__dot"></span></span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 10% - 40% : STAGE 1 — GATHER & DROP -->
+      <section class="story-band stage-band stage-band--left" id="stage-gather">
+        <div class="container">
+          <div class="story-card">
+            <span class="story-card__kicker">STAGE 01 · GATHER &amp; DROP</span>
+            <h2 class="story-card__title">Pure ingredients, <em class="serif-em">tumbled in.</em></h2>
+            <p class="story-card__text">
+              As the camera tilts toward the matte-cream ceramic bowl, beveled dark chocolate
+              chunks, golden butter cubes, farm egg, vanilla pods, and cocoa sugar cloud drop
+              one by one inside.
+            </p>
+            <ul class="ing-list">
+              <li>Glossy Dark Chocolate Chunks</li>
+              <li>Golden Butter Cubes</li>
+              <li>Cocoa Powder &amp; Brown Sugar Cloud</li>
+              <li>Farm Egg &amp; Madagascar Vanilla Pods</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 40% - 70% : STAGE 2 — 3D SWIRL & MIX -->
+      <section class="story-band stage-band stage-band--right" id="stage-swirl">
+        <div class="container">
+          <div class="story-card">
+            <span class="story-card__kicker">STAGE 02 · 3D SWIRL &amp; MIX</span>
+            <h2 class="story-card__title">Whipped to a <em class="serif-em">glossy vortex.</em></h2>
+            <p class="story-card__text">
+              Every ingredient melts smoothly into the center as the liquid-chocolate 3D
+              spiral spins, ripples upward with mirror clearcoat sheen, and orbits inside
+              the bowl.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 62% - 82% : STAGE 3 — 3D BROWNIE REVEAL -->
+      <section class="story-band stage-band stage-band--bottom" id="stage-reveal">
+        <div class="container stage-reveal__inner">
+          <div class="story-card story-card--reveal">
+            <span class="story-card__kicker">STAGE 03 · BAKED TO PERFECTION</span>
+            <h2 class="story-card__title">Rich, fudgy &amp; <em class="serif-em">fresh from the oven.</em></h2>
+            <p class="story-card__text">
+              Move your mouse to tilt the 3D stacked brownie under the golden bakery spotlight —
+              glossy melted chocolate waves, walnut chunks, and floating golden crumbs.
+            </p>
+            <div class="reveal-ctas">
+              <a class="btn btn--gold" href="#stage-pack">Watch It Get Packed ↓</a>
+              <a class="btn btn--outline-cream" href="tel:+918838327719">Call 8838327719</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 82% - 100% : STAGE 4 — 3D GIFT BOX PACKAGING FINALE -->
+      <section class="story-band stage-band stage-band--left stage-band--pack" id="stage-pack">
+        <div class="container stage-pack__inner">
+          <div class="story-card story-card--pack">
+            <span class="story-card__kicker">STAGE 04 · PACKED FRESH WITH LOVE</span>
+            <h2 class="story-card__title">Sealed clear &amp; <em class="serif-em">ready to gift.</em></h2>
+            <p class="story-card__text">
+              Four fudgy brownies sit neatly inside our crystal-clear ribbed PET clamshell box,
+              hinged shut and sealed with our signature logo sticker on top.
+              <strong>Move your mouse or drag to inspect the box in 3D.</strong>
+            </p>
+            <p class="pack-inspect-hint" aria-hidden="true">
+              <span class="pack-inspect-dot"></span>
+              Interactive 3D View · Drag or move cursor to rotate
+            </p>
+            <div class="pack-ctas">
+              <a class="btn btn--gold" href="tel:+918838327719">Order Your Custom Box — 8838327719</a>
+              <a
+                class="btn btn--whatsapp"
+                href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20order%20a%20Custom%20Brownie%20Gift%20Box."
+                target="_blank"
+                rel="noopener noreferrer"
+              >WhatsApp</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================
+         ALL BROWNIE VARIETIES — DARK-CHOCOLATE GLASS CARDS (NO PRICES)
+         =================================================================== -->
+    <section class="menu-section" id="menu">
+      <div class="container">
+        <div class="section-head">
+          <span class="story-card__kicker">OUR SIGNATURE MENU</span>
+          <h2 class="section-title">Our indulgent <em class="serif-em">brownie creations.</em></h2>
+          <p class="section-desc">
+            Every box is baked fresh on demand with zero preservatives. Tap any card to
+            call or ask on WhatsApp for available box sizes and pricing.
+          </p>
+        </div>
+
+        <div class="enquiry-banner" role="region" aria-label="Pricing enquiry notice">
+          <p class="enquiry-banner__text">
+            <strong>Freshly baked to order</strong> — Call or WhatsApp us to ask for box sizes &amp; pricing
+          </p>
+          <div class="enquiry-banner__actions">
+            <a class="btn btn--gold btn--sm" href="tel:+918838327719">Call 8838327719</a>
+            <a
+              class="btn btn--whatsapp btn--sm"
+              href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20ask%20for%20box%20sizes%20and%20pricing."
+              target="_blank"
+              rel="noopener noreferrer"
+            >WhatsApp</a>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter brownie varieties">
+          <button class="filter-chip is-active" type="button" role="tab" aria-selected="true" data-filter="all">All</button>
+          <button class="filter-chip" type="button" role="tab" aria-selected="false" data-filter="chocolate">Chocolate Lovers</button>
+          <button class="filter-chip" type="button" role="tab" aria-selected="false" data-filter="signature">Signature &amp; Special</button>
+          <button class="filter-chip" type="button" role="tab" aria-selected="false" data-filter="party">Party &amp; B'Day Slab</button>
+        </div>
+
+        <div class="menu-grid">
+          <!-- 1 -->
+          <article class="glass-card" data-category="signature">
+            <div class="glass-card__meta"><span>01</span><span class="pill-tag">Roasted Crunch</span></div>
+            <div class="flavour-bar fb-nut" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Nutes Brownie</h3>
+            <p class="glass-card__desc">Dense dark chocolate fudge generously studded with toasted nuts for warm crunch in every bite.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Nutes%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Nutes Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 2 -->
+          <article class="glass-card" data-category="chocolate">
+            <div class="glass-card__meta"><span>02</span><span class="pill-tag">Bestseller</span></div>
+            <div class="flavour-bar fb-triple" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Triple Chocolate Brownie</h3>
+            <p class="glass-card__desc">Dark, milk, and creamy white chocolate layered inside one ultra-rich, fudgy square.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Triple%20Chocolate%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Triple Chocolate Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 3 -->
+          <article class="glass-card" data-category="signature">
+            <div class="glass-card__meta"><span>03</span><span class="pill-tag">Timeless</span></div>
+            <div class="flavour-bar fb-classic" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Classic Brownie</h3>
+            <p class="glass-card__desc">Our signature house bake — crackly glossy top, deep cocoa aroma, and velvety fudgy heart.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Classic%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Classic Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 4 -->
+          <article class="glass-card" data-category="party">
+            <div class="glass-card__meta"><span>04</span><span class="pill-tag">Mini Treats</span></div>
+            <div class="flavour-bar fb-byte" aria-hidden="true"></div>
+            <h3 class="glass-card__title">One Byte Brownie</h3>
+            <p class="glass-card__desc">Bite-sized brownie squares made for tea time, return gifts, office desks, and party platters.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20One%20Byte%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for One Byte Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 5 -->
+          <article class="glass-card" data-category="signature">
+            <div class="glass-card__meta"><span>05</span><span class="pill-tag">Extra Gooey</span></div>
+            <div class="flavour-bar fb-fuzzy" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Fuzzy Brownie</h3>
+            <p class="glass-card__desc">Soft, pillowy, cocoa-dusted brownie with a deeply gooey chocolate center that melts warm.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Fuzzy%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Fuzzy Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 6 -->
+          <article class="glass-card" data-category="signature">
+            <div class="glass-card__meta"><span>06</span><span class="pill-tag">Wholesome</span></div>
+            <div class="flavour-bar fb-millet" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Millet Brownie</h3>
+            <p class="glass-card__desc">Wholesome bake using nutritious millet flour and rich dark cocoa — moist, nutty, and satisfying.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Millet%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Millet Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 7 -->
+          <article class="glass-card" data-category="chocolate">
+            <div class="glass-card__meta"><span>07</span><span class="pill-tag">Deep Dark</span></div>
+            <div class="flavour-bar fb-darktip" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Dark Chocolate Tipping Brownie</h3>
+            <p class="glass-card__desc">Crowned with a bold, glossy dark chocolate dip for crisp snap and rich bittersweet finish.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Dark%20Chocolate%20Tipping%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Dark Chocolate Tipping Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 8 -->
+          <article class="glass-card" data-category="chocolate">
+            <div class="glass-card__meta"><span>08</span><span class="pill-tag">Molten Core</span></div>
+            <div class="flavour-bar fb-lava" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Lava Brownie</h3>
+            <p class="glass-card__desc">Warm, spoonable brownie hiding a luscious river of flowing dark chocolate ganache inside.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Lava%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Lava Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 9 -->
+          <article class="glass-card" data-category="chocolate">
+            <div class="glass-card__meta"><span>09</span><span class="pill-tag">Crispy Wafer</span></div>
+            <div class="flavour-bar fb-kitkat" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Kitkat Brownie</h3>
+            <p class="glass-card__desc">Playful crunch meets silky fudge — crisp wafer chocolate fingers nestled inside and on top.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Kitkat%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Kitkat Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 10 -->
+          <article class="glass-card" data-category="party">
+            <div class="glass-card__meta"><span>10</span><span class="pill-tag">Spoonable</span></div>
+            <div class="flavour-bar fb-tub" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Tub Brownie</h3>
+            <p class="glass-card__desc">Generous layered brownie dessert tub drenched in velvety chocolate sauce — grab a spoon.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Tub%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Tub Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 11 -->
+          <article class="glass-card" data-category="chocolate">
+            <div class="glass-card__meta"><span>11</span><span class="pill-tag">Silky Finish</span></div>
+            <div class="flavour-bar fb-ganache" aria-hidden="true"></div>
+            <h3 class="glass-card__title">Milk Chocolate Ganache Brownie</h3>
+            <p class="glass-card__desc">Supple fudge brownie blanketed in a thick mirror coat of creamy milk chocolate ganache.</p>
+            <div class="glass-card__actions">
+              <a class="btn btn--card-call" href="tel:+918838327719">Call for Price</a>
+              <a class="btn-wa-mini" href="https://wa.me/918838327719?text=Hi%21%20Price%20for%20Milk%20Chocolate%20Ganache%20Brownie%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for Milk Chocolate Ganache Brownie">WA</a>
+            </div>
+          </article>
+
+          <!-- 12: Highlighted Custom Birthday Slab Special -->
+          <article class="glass-card glass-card--featured" id="birthday-slab" data-category="party">
+            <span class="featured-badge">★ CUSTOM BIRTHDAY SLAB SPECIAL</span>
+            <div class="glass-card__meta">
+              <span>12</span>
+              <span class="pill-tag pill-tag--gold">Custom Party &amp; Birthday Slab</span>
+            </div>
+            <h3 class="glass-card__title featured-title">
+              Customized Brownie <em class="serif-em">&amp; B'Day Slab</em>
+            </h3>
+            <p class="glass-card__desc featured-desc">
+              Make birthdays, anniversaries, and surprise celebrations unforgettable. Choose
+              your favourite brownie base, glossy ganache swirls, chocolates, toasted nuts,
+              and a personalized message piped right on top — made fresh to your party size.
+            </p>
+            <ul class="featured-perks">
+              <li>Personalized Name &amp; Message</li>
+              <li>Custom Toppings &amp; Drizzle</li>
+              <li>Fresh Celebration Slab Boxes</li>
+            </ul>
+            <div class="glass-card__actions featured-actions">
+              <a class="btn btn--gold" href="tel:+918838327719">Call for Price</a>
+              <a
+                class="btn btn--whatsapp"
+                href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20order%20a%20Customized%20Brownie%20%26%20B%27Day%20Slab."
+                target="_blank"
+                rel="noopener noreferrer"
+              >WhatsApp Custom Slab</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         DIRECT CALL & WHATSAPP CONTACT SECTION
+         =================================================================== -->
+    <section class="contact-section" id="contact">
+      <div class="container">
+        <div class="contact-grid">
+          <div>
+            <span class="story-card__kicker">FRESHLY BAKED TO ORDER</span>
+            <h2 class="section-title">Call or WhatsApp to <em class="serif-em">order today.</em></h2>
+            <p class="section-desc">
+              Zero shelf stock, zero preservatives — every batch goes into the oven only for
+              your order. Packed fresh in a crystal-clear ribbed PET clamshell box sealed
+              with our signature logo sticker. Call or WhatsApp us below for box sizes,
+              custom birthday slabs, and availability.
+            </p>
+          </div>
+
+          <div class="contact-cards">
+            <div class="phone-card phone-card--primary">
+              <span class="phone-card__label">CALL &amp; WHATSAPP ORDER LINE</span>
+              <a class="phone-card__num" href="tel:+918838327719">88383 27719</a>
+              <div class="phone-card__actions">
+                <a class="btn btn--gold" href="tel:+918838327719">Call Now</a>
+                <a
+                  class="btn btn--whatsapp"
+                  href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20order%20from%20HOME%20MADE%20BROWNIE%20%26%20B%27DAY%20SLAB."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >WhatsApp</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <span class="brand-pill brand-pill--sm">
+          <img
+            class="brand-pill__img"
+            src="./assets/logo-clean.png"
+            alt="Home Made Brownie logo"
+            width="960"
+            height="290"
+            loading="lazy"
+          />
+        </span>
+        <span>HOME MADE BROWNIE &amp; B'DAY SLAB</span>
+      </div>
+      <div class="footer__links">
+        <a href="tel:+918838327719">8838327719</a>
+        <a href="#story-top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fixed Direct Call & WhatsApp Bar (safely inset inside screen edges) -->
+  <div class="fixed-order-bar" role="region" aria-label="Quick order call and WhatsApp buttons">
+    <a class="fixed-btn fixed-btn--call" href="tel:+918838327719">
+      <span>Call 8838327719</span>
+    </a>
+    <a
+      class="fixed-btn fixed-btn--wa"
+      href="https://wa.me/918838327719?text=Hi%21%20I%27d%20like%20to%20ask%20for%20box%20sizes%20and%20pricing."
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <span>WhatsApp</span>
+    </a>
+  </div>
+
+  <!-- Three.js + RoomEnvironment + GSAP + ScrollTrigger via jsDelivr CDN (zero build step) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="./assets/logo-data.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>
