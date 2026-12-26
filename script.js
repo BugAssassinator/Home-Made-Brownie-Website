@@ -11,8 +11,10 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
 (function () {
   'use strict';
 
-  // Detect mobile screens for locked 60 FPS optimizations (desktop remains 100% unchanged)
-  const isMobile = window.innerWidth < 768 || /Mobi|Android|iPhone/i.test(navigator.userAgent);
+  // Detect portrait/mobile screens strictly (< 768px) so desktop camera & layout stay 100% unchanged
+  const isMobile = window.innerWidth < 768;
+  // Also detect mobile devices for locked 60 FPS GPU optimizations
+  const isMobilePerf = isMobile || /Mobi|Android|iPhone/i.test(navigator.userAgent);
 
   // --------------------------------------------------------------------------
   // 1. UI Controls (Header, Mobile Drawer, Filter Chips, Smooth Anchors)
@@ -102,12 +104,12 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   // --------------------------------------------------------------------------
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: !isMobile,
+    antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(isMobile ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = !isMobile;
+  renderer.setPixelRatio(isMobilePerf ? Math.min(window.devicePixelRatio || 1, 1.85) : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = !isMobilePerf;
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setClearColor(0x1b0f0a, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -140,8 +142,26 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   }
   scene.background = createDarkChocoBackdropTexture();
 
+  // Root group holding all 3D story objects so mobile framing scales & shifts cleanly (desktop untouched)
+  const sceneGroup = new THREE.Group();
+  const getMobileCamZ = () => {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    return Math.max(11.5, Math.min(13.5, 5.4 / aspect));
+  };
+  const applyResponsiveSceneLayout = (mobileNow) => {
+    if (mobileNow) {
+      sceneGroup.scale.setScalar(0.58);
+      sceneGroup.position.set(0, 0.85, 0);
+    } else {
+      sceneGroup.scale.setScalar(1);
+      sceneGroup.position.set(0, 0, 0);
+    }
+  };
+  applyResponsiveSceneLayout(isMobile);
+  scene.add(sceneGroup);
+
   const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 1.8, 9.2);
+  camera.position.set(0, 1.8, isMobile ? getMobileCamZ() : 9.2);
   const cameraTarget = new THREE.Vector3(0, 0, 0);
 
   // Bright studio softbox environment so clear PET plastic ribs & chocolate gleam crisply
@@ -422,7 +442,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     new THREE.Vector2(0.0, -0.78),
   ];
   const bowlMesh = new THREE.Mesh(
-    new THREE.LatheGeometry(bowlPts, isMobile ? 32 : 64),
+    new THREE.LatheGeometry(bowlPts, isMobilePerf ? 32 : 64),
     new THREE.MeshPhysicalMaterial({
       map: ceramicTex, color: 0xf7efe4, roughness: 0.38, metalness: 0.02,
       clearcoat: 0.26, clearcoatRoughness: 0.32, side: THREE.DoubleSide,
@@ -430,15 +450,15 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   );
   bowlGroup.add(bowlMesh);
 
-  const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(2.19, 0.045, isMobile ? 10 : 20, isMobile ? 36 : 72), goldRimMat);
+  const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(2.19, 0.045, isMobilePerf ? 10 : 20, isMobilePerf ? 36 : 72), goldRimMat);
   rimMesh.rotation.x = Math.PI / 2;
   rimMesh.position.y = 0.91;
   bowlGroup.add(rimMesh);
-  scene.add(bowlGroup);
+  sceneGroup.add(bowlGroup);
 
   const vortexGroup = new THREE.Group();
   vortexGroup.position.y = -0.18;
-  const ringGeo = new THREE.PlaneGeometry(3.6, 3.6, isMobile ? 18 : 36, isMobile ? 18 : 36);
+  const ringGeo = new THREE.PlaneGeometry(3.6, 3.6, isMobilePerf ? 18 : 36, isMobilePerf ? 18 : 36);
   ringGeo.rotateX(-Math.PI / 2);
   const posAttr = ringGeo.attributes.position;
   for (let i = 0; i < posAttr.count; i++) {
@@ -468,7 +488,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       const height = 0.06 + Math.sin(t * Math.PI * 2.5) * 0.04 + (1 - t) * 0.08;
       curvePts.push(new THREE.Vector3(Math.cos(angle) * radius, height, Math.sin(angle) * radius));
     }
-    const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts), isMobile ? 24 : 48, s === 0 ? 0.085 : 0.06, isMobile ? 6 : 12, false);
+    const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts), isMobilePerf ? 24 : 48, s === 0 ? 0.085 : 0.06, isMobilePerf ? 6 : 12, false);
     vortexGroup.add(new THREE.Mesh(tubeGeo, s === 0 ? caramelMat : darkChocMat));
   }
   bowlGroup.add(vortexGroup);
@@ -490,7 +510,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     m.scale.setScalar(cfg.s);
     chocGroup.add(m);
   });
-  scene.add(chocGroup);
+  sceneGroup.add(chocGroup);
 
   const butterGroup = new THREE.Group();
   const butterCubeGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(0.46, 0.46, 0.09), {
@@ -508,7 +528,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     m.scale.setScalar(cfg.s);
     butterGroup.add(m);
   });
-  scene.add(butterGroup);
+  sceneGroup.add(butterGroup);
 
   // --------------------------------------------------------------------------
   // Two-Half Cracked Hollow Eggshell + Glossy Yolk/White Drop + Vortex Ribbons
@@ -522,8 +542,8 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     Math.sin(ang * 13.0 - 0.4) * 0.025;
 
   function buildEggHalfShell(isTop) {
-    const segU = isMobile ? 24 : 48;
-    const segV = isMobile ? 7 : 14;
+    const segU = isMobilePerf ? 24 : 48;
+    const segV = isMobilePerf ? 7 : 14;
     const positions = [];
     const indices = [];
 
@@ -606,13 +626,13 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   const bottomShell = buildEggShellAssembly(false);
   eggGroup.add(topShell);
   eggGroup.add(bottomShell);
-  scene.add(eggGroup);
+  sceneGroup.add(eggGroup);
 
   // --------------------------------------------------------------------------
   // Crystal-Clear Stretching Jelly Stream (Leads the Pour) + Sliding Yolk
   // Anchored at y = 0 (crack opening) and stretches downward to y = -1.96
   // --------------------------------------------------------------------------
-  const jellyStreamMat = isMobile
+  const jellyStreamMat = isMobilePerf
     ? new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         transmission: 0,
@@ -656,10 +676,10 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     new THREE.Vector2(0.285, -0.08),
     new THREE.Vector2(0.215,  0.0),
   ];
-  const jellyStream = new THREE.Mesh(new THREE.LatheGeometry(jellyPts, isMobile ? 20 : 40), jellyStreamMat);
+  const jellyStream = new THREE.Mesh(new THREE.LatheGeometry(jellyPts, isMobilePerf ? 20 : 40), jellyStreamMat);
   jellyStream.renderOrder = 2;
   jellyStream.visible = false;
-  scene.add(jellyStream);
+  sceneGroup.add(jellyStream);
 
   // Glossy vivid golden-yellow 3D yolk (#F59E0B) sliding down inside the clear jelly stream
   const yolkMat = new THREE.MeshPhysicalMaterial({
@@ -671,10 +691,10 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     envMapIntensity: 1.65,
     transparent: false,
   });
-  const yolkDrop = new THREE.Mesh(new THREE.SphereGeometry(0.21, isMobile ? 18 : 36, isMobile ? 14 : 28), yolkMat);
+  const yolkDrop = new THREE.Mesh(new THREE.SphereGeometry(0.21, isMobilePerf ? 18 : 36, isMobilePerf ? 14 : 28), yolkMat);
   yolkDrop.renderOrder = 1;
   yolkDrop.visible = false;
-  scene.add(yolkDrop);
+  sceneGroup.add(yolkDrop);
 
   // Spiraling golden-yolk & cream-white ribbons blended inside the batter vortex
   const eggRibbonGroup = new THREE.Group();
@@ -687,7 +707,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       const h = 0.075 + Math.sin(u * Math.PI * 2.2) * 0.028;
       pts.push(new THREE.Vector3(Math.cos(ang) * rad, h, Math.sin(ang) * rad));
     }
-    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), isMobile ? 22 : 44, tubeRadius, isMobile ? 5 : 10, false), mat);
+    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), isMobilePerf ? 22 : 44, tubeRadius, isMobilePerf ? 5 : 10, false), mat);
   };
 
   const yolkRibbonMat = new THREE.MeshPhysicalMaterial({
@@ -716,7 +736,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   eggRibbonGroup.visible = false;
   vortexGroup.add(eggRibbonGroup);
 
-  const particleCount = isMobile ? Math.round(650 * 0.35) : 650;
+  const particleCount = isMobilePerf ? Math.round(650 * 0.35) : 650;
   const pPositions = new Float32Array(particleCount * 3);
   const pColors = new Float32Array(particleCount * 3);
   const pBaseOffsets = [];
@@ -747,7 +767,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     vertexColors: true, depthWrite: false, blending: THREE.NormalBlending,
   });
   const particleCloud = new THREE.Points(pGeo, pMat);
-  scene.add(particleCloud);
+  sceneGroup.add(particleCloud);
 
   // --------------------------------------------------------------------------
   // 5. Stage 3: Hero 3D Brownie Stack
@@ -802,12 +822,12 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       wavePts.push(new THREE.Vector3(wx, wy, wz));
     }
     topSlab.add(new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePts), isMobile ? 16 : 32, 0.075, isMobile ? 5 : 10, false),
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePts), isMobilePerf ? 16 : 32, 0.075, isMobilePerf ? 5 : 10, false),
       w === 2 ? caramelMat : darkChocMat
     ));
   }
 
-  const crumbCount = isMobile ? Math.round(180 * 0.35) : 180;
+  const crumbCount = isMobilePerf ? Math.round(180 * 0.35) : 180;
   const cPos = new Float32Array(crumbCount * 3);
   const cCol = new Float32Array(crumbCount * 3);
   const goldCol = new THREE.Color(0xf6cb7a);
@@ -835,7 +855,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   );
   brownieGroup.add(crumbPoints);
   brownieGroup.visible = false;
-  scene.add(brownieGroup);
+  sceneGroup.add(brownieGroup);
 
   // --------------------------------------------------------------------------
   // 6. Stage 4 Finale: Fully Transparent Ribbed PET Plastic Clamshell Box
@@ -849,19 +869,19 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   const WALL_T = 0.04;
   const TRAY_LIP_Y = 0.04;
 
-  // Realistic crystal-clear PET plastic material (fast translucent on mobile, zero extra pass!)
-  const petMat = isMobile
+  // Realistic crystal-clear PET plastic material (fast shiny acetate on mobile, zero extra pass!)
+  const petMat = isMobilePerf
     ? new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         transmission: 0,
-        opacity: 0.32,
+        opacity: 0.16,
         transparent: true,
-        roughness: 0.08,
-        metalness: 0.0,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.05,
+        roughness: 0.05,
+        metalness: 0.1,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
         depthWrite: false,
-        envMapIntensity: 1.45,
+        envMapIntensity: 1.55,
         bumpMap: ribBumpTex,
         bumpScale: 0.032,
         side: THREE.DoubleSide,
@@ -886,18 +906,18 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       });
 
   // Smooth (un-ribbed) clear PET for flat flanges & top recessed logo panel
-  const petSmoothMat = isMobile
+  const petSmoothMat = isMobilePerf
     ? new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         transmission: 0,
-        opacity: 0.32,
+        opacity: 0.16,
         transparent: true,
-        roughness: 0.08,
-        metalness: 0.0,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.05,
+        roughness: 0.05,
+        metalness: 0.1,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
         depthWrite: false,
-        envMapIntensity: 1.45,
+        envMapIntensity: 1.55,
         side: THREE.DoubleSide,
       })
     : new THREE.MeshPhysicalMaterial({
@@ -921,15 +941,15 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   const petEdgeMat = new THREE.LineBasicMaterial({
     color: 0xfff8ec,
     transparent: true,
-    opacity: 0.46,
+    opacity: isMobilePerf ? 0.56 : 0.46,
   });
   const ribHighlightMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.22,
+    opacity: isMobilePerf ? 0.18 : 0.22,
     depthWrite: false,
     roughness: 0.05,
-    metalness: 0.06,
+    metalness: 0.1,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
     envMapIntensity: 2.2,
@@ -973,7 +993,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   });
 
   // Arrayed 3D vertical structural ribs along all 4 clear side walls
-  const vRibGeo = new THREE.CylinderGeometry(0.024, 0.024, TRAY_H - 0.05, isMobile ? 4 : 8);
+  const vRibGeo = new THREE.CylinderGeometry(0.024, 0.024, TRAY_H - 0.05, isMobilePerf ? 4 : 8);
   const ribOffsets = [-1.14, -0.86, -0.58, -0.3, 0, 0.3, 0.58, 0.86, 1.14];
   ribOffsets.forEach((off) => {
     // Front & back ribs
@@ -1026,7 +1046,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   // Thin rear hinge bar joining tray & hinged dome lid
   const hingeZ = -flangeOuterD / 2 + 0.02;
   const hingeBar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.032, 0.032, TRAY_W - 0.25, isMobile ? 5 : 10),
+    new THREE.CylinderGeometry(0.032, 0.032, TRAY_W - 0.25, isMobilePerf ? 5 : 10),
     ribHighlightMat
   );
   hingeBar.rotation.z = Math.PI / 2;
@@ -1051,9 +1071,21 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     { x:  0.66, z:  0.66, rotY: 0.04, startY: 3.65 },
   ];
 
+  // Rich deep cocoa (#241008) material for the 4 brownies inside the clear clamshell box on mobile
+  const boxBrownieMat = new THREE.MeshPhysicalMaterial({
+    color: 0x241008,
+    bumpMap: brownieTex.bumpMap,
+    bumpScale: 0.11,
+    roughness: 0.48,
+    metalness: 0.04,
+    clearcoat: 0.48,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.58,
+  });
+
   gridSlots.forEach((slot, idx) => {
     const bGroup = new THREE.Group();
-    bGroup.add(new THREE.Mesh(miniGeo, brownieMat));
+    bGroup.add(new THREE.Mesh(miniGeo, isMobilePerf ? boxBrownieMat : brownieMat));
     for (let c = 0; c < 6; c++) {
       const isNut = c % 2 === 0;
       const bit = new THREE.Mesh(
@@ -1078,7 +1110,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
         new THREE.Vector3( 0.54, 0.24, zOff + 0.06),
       ];
       bGroup.add(new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), isMobile ? 9 : 18, 0.04, isMobile ? 4 : 8, false),
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), isMobilePerf ? 9 : 18, 0.04, isMobilePerf ? 4 : 8, false),
         d === 1 && idx % 2 === 0 ? caramelMat : darkChocMat
       ));
     }
@@ -1115,7 +1147,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   });
 
   // Vertical molded dome ribs along all 4 clear lid walls
-  const lidVRibGeo = new THREE.CylinderGeometry(0.022, 0.022, LID_H - 0.05, isMobile ? 4 : 8);
+  const lidVRibGeo = new THREE.CylinderGeometry(0.022, 0.022, LID_H - 0.05, isMobilePerf ? 4 : 8);
   ribOffsets.forEach((off) => {
     [1, -1].forEach((sign) => {
       const rfb = new THREE.Mesh(lidVRibGeo, ribHighlightMat);
@@ -1238,7 +1270,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   giftBoxGroup.add(lidHingeGroup);
 
   giftBoxGroup.visible = false;
-  scene.add(giftBoxGroup);
+  sceneGroup.add(giftBoxGroup);
 
   // --------------------------------------------------------------------------
   // 7. Scroll-Driven 3D Choreography & Interactive Inspection
@@ -1430,6 +1462,9 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     const t = clock.getElapsedTime();
     const p = currentProgress;
     const isDesktop = window.innerWidth >= 900;
+    const isMobileNow = window.innerWidth < 768;
+
+    applyResponsiveSceneLayout(isMobileNow);
 
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
@@ -1526,7 +1561,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       const streamWidth = THREE.MathUtils.lerp(1.0, 0.15, streamThinT);
       jellyStream.position.set(0, crackHoverY + 0.08, 0);
       jellyStream.scale.set(streamWidth, Math.max(0.001, stretchEase), streamWidth);
-      jellyStreamMat.opacity = (isMobile ? 0.32 : 0.42) * (1 - streamThinT);
+      jellyStreamMat.opacity = (isMobilePerf ? 0.32 : 0.42) * (1 - streamThinT);
     }
 
     // 2. Golden-yellow yolk (#F59E0B) sits in upper bulge, elongates (scaleY: 1.25) & slides down (power2.in)
@@ -1602,9 +1637,9 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     const boxEnterT = smoothstep(0.805, 0.86, p);
     giftBoxGroup.visible = boxEnterT > 0.01;
     if (giftBoxGroup.visible) {
-      const baseScale = isDesktop ? 0.98 : 0.72;
+      const baseScale = isMobileNow ? 0.98 : (isDesktop ? 0.98 : 0.72);
       const targetX = isDesktop ? 1.45 : 0.0;
-      const targetY = isDesktop ? 0.08 : 0.86;
+      const targetY = isMobileNow ? 0.08 : (isDesktop ? 0.08 : 0.86);
       const bob = Math.sin(t * 1.15) * 0.055 * smoothstep(0.92, 1.0, p);
 
       giftBoxGroup.scale.setScalar(Math.max(0.001, baseScale * easeOutBack(boxEnterT)));
@@ -1646,7 +1681,8 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
 
     const orbitExtraX = Math.sin(t * 0.25) * 0.25 + mouse.x * (p < 0.7 ? 0.5 : 0.18);
     const orbitExtraY = -mouse.y * 0.22;
-    camera.position.set(state.camX + orbitExtraX, state.camY + orbitExtraY, state.camZ);
+    const camZ = isMobileNow ? getMobileCamZ() : state.camZ;
+    camera.position.set(state.camX + orbitExtraX, state.camY + orbitExtraY, camZ);
     cameraTarget.set(0, state.lookY, 0);
     camera.lookAt(cameraTarget);
 
@@ -1655,10 +1691,12 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
   render();
 
   window.addEventListener('resize', () => {
+    const mobileNow = window.innerWidth < 768;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    applyResponsiveSceneLayout(mobileNow);
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(isMobile ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isMobilePerf ? Math.min(window.devicePixelRatio || 1, 1.85) : Math.min(window.devicePixelRatio || 1, 2));
     if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
   });
 
